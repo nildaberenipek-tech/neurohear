@@ -96,6 +96,9 @@ after the implant simulation. Lower is better.
   word error difference is +0.001 [-0.026, +0.030] hard and +0.027 [-0.001, +0.059] clearer.
 - **Most of the loss from noise remains,** especially at 0 dB.
 
+These two networks were trained on the first two of the four training files now listed in
+`scripts/train.py`.
+
 Reproduce with `sh scripts/get_data.sh`, `scripts.train`, `scripts.evaluate` and
 `scripts.compare`. Per-sentence scores are in `results/`.
 

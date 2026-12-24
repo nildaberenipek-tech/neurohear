@@ -12,8 +12,9 @@ FS, N_FFT, HOP = 16000, 512, 128
 class Enhancer(nn.Module):
     """Causal recurrent network that predicts how much of each frequency to keep."""
 
-    def __init__(self, hidden=256):
+    def __init__(self, hidden=256, max_gain=1.0):
         super().__init__()
+        self.config = dict(hidden=hidden, max_gain=max_gain)
         bins = N_FFT // 2 + 1
         self.inp = nn.Sequential(nn.Linear(bins, hidden), nn.LayerNorm(hidden), nn.ReLU())
         self.rnn = nn.GRU(hidden, hidden, num_layers=2, batch_first=True)
@@ -28,7 +29,7 @@ class Enhancer(nn.Module):
         """Noisy audio -> enhanced spectrum."""
         X = self.spectrum(x)
         features = torch.log(X.abs() + 1e-3).transpose(1, 2)
-        mask = torch.sigmoid(self.out(self.rnn(self.inp(features))[0]))
+        mask = self.config["max_gain"] * torch.sigmoid(self.out(self.rnn(self.inp(features))[0]))
         return X * mask.transpose(1, 2)
 
     @torch.no_grad()
@@ -41,9 +42,14 @@ class Enhancer(nn.Module):
         return y[0].numpy() * level
 
 
+def save_enhancer(net, path):
+    torch.save({"config": net.config, "weights": net.state_dict()}, path)
+
+
 def load_enhancer(path):
-    net = Enhancer()
-    net.load_state_dict(torch.load(path, weights_only=True))
+    saved = torch.load(path, weights_only=True)
+    net = Enhancer(**saved["config"])
+    net.load_state_dict(saved["weights"])
     return net.eval()
 
 
@@ -75,6 +81,26 @@ class NerveLoss(nn.Module):
 
     def forward(self, Y, S):
         return (self.pattern(Y) - self.pattern(S)).square().mean()
+
+
+class SharpLoss(nn.Module):
+    """Cancel the blur in advance: after current spread, the nerve should receive the
+    clean pattern as it was before spread. Current can only add, so this is never fully
+    reachable; the network learns to turn down electrodes that mostly hear neighbours.
+    """
+
+    def __init__(self, n_channels=16, **vocoder_settings):
+        super().__init__()
+        voc = CIVocoder(n_channels, **vocoder_settings)
+        self.after = NerveLoss(n_channels, **vocoder_settings)
+        self.before = NerveLoss(n_channels, **{**vocoder_settings, "spread_db_per_mm": None})
+        # Spread raises the level of each electrode; aim for the same overall level.
+        with torch.no_grad():
+            self.before.to_nerve *= torch.tensor((voc.spread**2).sum(axis=1, keepdims=True),
+                                                 dtype=torch.float32)
+
+    def forward(self, Y, S):
+        return (self.after.pattern(Y) - self.before.pattern(S)).square().mean()
 
 
 def wiener(x):

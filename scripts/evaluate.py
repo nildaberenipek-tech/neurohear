@@ -1,6 +1,7 @@
 """Compare no cleaning, the classical filter and both networks on unseen speakers.
 
     python -m scripts.evaluate --clips 40
+    python -m scripts.evaluate --clips 80 --skip 40 --models ear_big sharp_big
 """
 import argparse
 import csv
@@ -14,12 +15,11 @@ from neurohear.audio import add_noise, rms, speech_shaped_noise
 from neurohear.data import read_clips
 from neurohear.vocoder import CIVocoder
 
-METHODS = ["clean", "noisy", "wiener", "ear", "nerve"]
 CHANNELS = 16
 
 
-def pick_clips(n):
-    """One clip per speaker in turn, plus babble made of six other test speakers."""
+def pick_clips(n, skip=0):
+    """One clip per speaker in turn (skip the first `skip`), plus babble made of six other test speakers."""
     by_speaker = defaultdict(list)
     for x, text, who in read_clips("data/test.clean_0000.parquet"):
         if 3 < len(x) / 16000 < 8 and len(by_speaker[who]) < 3:
@@ -27,7 +27,7 @@ def pick_clips(n):
     speakers = sorted(by_speaker)
     rng = np.random.default_rng(0)
     clips = []
-    for i in range(n):
+    for i in range(skip, skip + n):
         who = speakers[i % len(speakers)]
         x, text = by_speaker[who][i // len(speakers)]
         if i % 2:
@@ -39,13 +39,13 @@ def pick_clips(n):
     return clips
 
 
-def start(use_asr, spread_db_per_mm):
+def start(use_asr, spread_db_per_mm, models):
     global nets, listener, wiener, spread
     spread = spread_db_per_mm
     import torch
     torch.set_num_threads(1)
     from neurohear.enhance import load_enhancer, wiener
-    nets = {k: load_enhancer(f"models/{k}.pt") for k in ("ear", "nerve")}
+    nets = {k: load_enhancer(f"models/{k}.pt") for k in models}
     listener = None
     if use_asr:
         from neurohear.asr import Listener
@@ -59,7 +59,7 @@ def score(job):
     voc = CIVocoder(CHANNELS, spread)
     target = voc.neural_envelopes(x) ** 0.3
     rows = []
-    for method in METHODS:
+    for method in ["clean", "noisy", "wiener", *nets]:
         y = {"clean": lambda: x, "noisy": lambda: noisy, "wiener": lambda: wiener(noisy)}.get(
             method, lambda: nets[method].enhance(noisy))()
         env = voc.neural_envelopes(y) ** 0.3
@@ -82,14 +82,16 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--clips", type=int, default=40)
     p.add_argument("--snr", type=float, nargs="+", default=[0, 5, 10])
+    p.add_argument("--skip", type=int, default=0, help="leave out clips used before")
+    p.add_argument("--models", nargs="+", default=["ear", "nerve"])
     p.add_argument("--spread", type=float, default=4.0,
                    help="dB/mm: 4 is a hard case, 8 a clearer implant")
     p.add_argument("--no-asr", action="store_true", help="skip the slow word error rate")
     p.add_argument("--out", type=Path, default=Path("results/scores.csv"))
     args = p.parse_args()
 
-    jobs = [(c, snr) for c in pick_clips(args.clips) for snr in args.snr]
-    with get_context("spawn").Pool(4, start, (not args.no_asr, args.spread)) as pool:
+    jobs = [(c, snr) for c in pick_clips(args.clips, args.skip) for snr in args.snr]
+    with get_context("spawn").Pool(4, start, (not args.no_asr, args.spread, args.models)) as pool:
         rows = [r for part in pool.imap(score, jobs) for r in part]
     args.out.parent.mkdir(exist_ok=True)
     with open(args.out, "w", newline="") as f:
@@ -98,12 +100,12 @@ def main():
         writer.writerows(rows)
 
     rng = np.random.default_rng(0)
-    print(" SNR  method   envelope   STOI   WER [95% interval]")
+    print(" SNR  method     envelope   STOI   WER [95% interval]")
     for snr in args.snr:
-        for m in METHODS:
+        for m in ["clean", "noisy", "wiener", *args.models]:
             r = [q for q in rows if q["snr"] == snr and q["method"] == m]
             wer, lo, hi = bootstrap_wer(r, rng)
-            print(f"{snr:4.0f}  {m:7s} {np.mean([q['envelope'] for q in r]):9.3f} "
+            print(f"{snr:4.0f}  {m:9s} {np.mean([q['envelope'] for q in r]):9.3f} "
                   f"{np.mean([q['stoi'] for q in r]):6.3f}   {wer:.2f} [{lo:.2f}, {hi:.2f}]")
 
 

@@ -4,11 +4,10 @@
 """
 import csv
 import sys
+from itertools import combinations
 
 import numpy as np
 
-PAIRS = [("noisy", "wiener"), ("noisy", "ear"), ("noisy", "nerve"),
-         ("wiener", "nerve"), ("ear", "nerve")]
 
 
 def main(path):
@@ -24,8 +23,9 @@ def main(path):
         return np.array([sum(float(rows[method, c, s][column]) for s in snrs) for c in clips])
 
     print(f"{path}: change over {len(clips)} clips x {len(snrs)} noise levels [95% interval]")
-    for a, b in PAIRS:
-        line = f"{a:>6} -> {b:6}"
+    methods = [m for m in dict.fromkeys(m for m, _, _ in rows) if m != "clean"]
+    for a, b in combinations(methods, 2):
+        line = f"{a:>9} -> {b:9}"
         for name, top, bottom in (("envelope", "envelope", None), ("STOI", "stoi", None),
                                   ("WER", "wrong", "words")):
             diff = per_clip(b, top) - per_clip(a, top)
