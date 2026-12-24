@@ -13,9 +13,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from faster_whisper import decode_audio
 
-from neurohear.audio import add_noise, rms, save_audio, speech_shaped_noise
+from neurohear.audio import add_noise, load_recording, rms, save_audio, speech_shaped_noise
 from neurohear.enhance import load_enhancer
 from neurohear.vocoder import CIVocoder
 
@@ -25,7 +24,7 @@ OUT = Path("docs/listen")
 def from_recordings(folder):
     with open(folder / "sentences.csv", encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
-            yield decode_audio(str(folder / row["file"].strip())), row["type"].strip(), row["text"].strip()
+            yield load_recording(folder / row["file"].strip()), row["type"].strip(), row["text"].strip()
 
 
 def examples():

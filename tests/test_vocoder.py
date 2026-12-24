@@ -76,3 +76,19 @@ def test_add_noise_hits_requested_snr():
 def test_bad_settings_are_rejected(bad):
     with pytest.raises(ValueError):
         CIVocoder(**bad)
+
+
+def test_reads_phone_recordings(tmp_path):
+    av = pytest.importorskip("av")
+    from neurohear.audio import load_recording
+    t = np.arange(48000) / 48000
+    with av.open(str(tmp_path / "x.m4a"), "w") as f:
+        stream = f.add_stream("aac", rate=48000, layout="mono")
+        frame = av.AudioFrame.from_ndarray(
+            np.sin(2 * np.pi * 440 * t).astype(np.float32)[None], format="fltp", layout="mono")
+        frame.sample_rate = 48000
+        for packet in [*stream.encode(frame), *stream.encode(None)]:
+            f.mux(packet)
+    x = load_recording(tmp_path / "x.m4a")
+    assert len(x) == pytest.approx(16000, abs=1500)
+    assert np.abs(np.fft.rfft(x)).argmax() * 16000 / len(x) == pytest.approx(440, abs=3)

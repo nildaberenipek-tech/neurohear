@@ -18,6 +18,16 @@ def load_audio(path, fs=FS):
     return x
 
 
+def load_recording(path, fs=FS):
+    """Read a phone recording (m4a, mp3, ogg, wav, ...) as mono float audio at `fs` Hz."""
+    import av
+    resampler = av.AudioResampler(format="flt", layout="mono", rate=fs)
+    with av.open(str(path)) as container:
+        frames = [out for frame in container.decode(audio=0) for out in resampler.resample(frame)]
+    frames += resampler.resample(None)
+    return np.concatenate([f.to_ndarray().ravel() for f in frames]).astype(float)
+
+
 def save_audio(path, x, fs=FS):
     """Write a wav, scaling down only if it would clip."""
     peak = np.max(np.abs(x), initial=0.0)
