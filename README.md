@@ -44,6 +44,14 @@ The demo saves sounds and a figure in `outputs/`.
 4. **Resynthesis.** The envelopes modulate noise bands, so people with typical hearing can
    listen to the result.
 
+## What this simulation is not
+
+It is not what implant users hear. It shows people with typical hearing how much sound detail
+the implant passes on. Users have described their early hearing as electronic, becoming more
+natural as the brain learns, and experiences differ a lot from person to person. Someone
+hearing these clips for the first time has had none of that learning. For this reason we test
+a clearer setting (8 dB/mm of spread) as well as a hard one (4 dB/mm).
+
 ## First result
 
 One sentence, with speech-shaped noise at 5 dB SNR. STOI estimates intelligibility from 0 to

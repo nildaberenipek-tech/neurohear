@@ -39,8 +39,9 @@ def pick_clips(n):
     return clips
 
 
-def start(use_asr):
-    global nets, listener, wiener
+def start(use_asr, spread_db_per_mm):
+    global nets, listener, wiener, spread
+    spread = spread_db_per_mm
     import torch
     torch.set_num_threads(1)
     from neurohear.enhance import load_enhancer, wiener
@@ -55,7 +56,7 @@ def score(job):
     from pystoi import stoi
     (i, x, text, noise, kind), snr = job
     noisy = add_noise(x, noise, snr)
-    voc = CIVocoder(CHANNELS)
+    voc = CIVocoder(CHANNELS, spread)
     target = voc.neural_envelopes(x) ** 0.3
     rows = []
     for method in METHODS:
@@ -81,12 +82,14 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--clips", type=int, default=40)
     p.add_argument("--snr", type=float, nargs="+", default=[0, 5, 10])
+    p.add_argument("--spread", type=float, default=4.0,
+                   help="dB/mm: 4 is a hard case, 8 a clearer implant")
     p.add_argument("--no-asr", action="store_true", help="skip the slow word error rate")
     p.add_argument("--out", type=Path, default=Path("results/scores.csv"))
     args = p.parse_args()
 
     jobs = [(c, snr) for c in pick_clips(args.clips) for snr in args.snr]
-    with get_context("spawn").Pool(4, start, (not args.no_asr,)) as pool:
+    with get_context("spawn").Pool(4, start, (not args.no_asr, args.spread)) as pool:
         rows = [r for part in pool.imap(score, jobs) for r in part]
     args.out.parent.mkdir(exist_ok=True)
     with open(args.out, "w", newline="") as f:
