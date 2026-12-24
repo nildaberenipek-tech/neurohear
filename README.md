@@ -1,6 +1,6 @@
 # NeuroHear
 
-**Most speech cleaners are tuned for the ear. We tune ours for the auditory nerve.**
+**Does cleaning speech for the auditory nerve work better than cleaning it for the ear?**
 
 A cochlear implant replaces thousands of hair cells with 12 to 22 electrodes, and the
 current from each electrode spreads to its neighbours. Many users follow speech well in a
@@ -18,8 +18,8 @@ noise then fills the gaps between words.*
 ## Status
 
 - [x] Cochlear implant simulation (vocoder)
-- [ ] AI noise removal, compared with a classical method
-- [ ] Evaluation: STOI, word error rate, envelope correlation
+- [x] AI noise removal, compared with a classical method
+- [x] Evaluation, first round: STOI, word error rate, envelope correlation
 - [ ] Listening test with volunteers
 - [ ] Web demo
 
@@ -68,6 +68,36 @@ One sentence, with speech-shaped noise at 5 dB SNR. STOI estimates intelligibili
 
 Without spread, more electrodes help. With spread, going from 8 to 16 adds very
 little.
+
+## AI noise removal: first round
+
+We trained the same small causal network twice on the same data. Only the target differs:
+**ear** matches the clean sound spectrum, **nerve** matches the clean pattern after the
+implant's bands and current spread. The classical baseline is a Wiener filter.
+
+Test: 40 sentences from 40 speakers not used in training, 16 channels, six-voice babble or
+speech-shaped noise, at 0, 5 and 10 dB SNR. Values are word error rates of Whisper small.en
+after the implant simulation. Lower is better.
+
+| | Hard, 0 dB | Hard, 5 dB | Hard, 10 dB | Clearer, 0 dB | Clearer, 5 dB | Clearer, 10 dB |
+|---|---:|---:|---:|---:|---:|---:|
+| No cleaning | 0.94 | 0.75 | 0.53 | 0.91 | 0.60 | 0.29 |
+| Wiener | 0.92 | 0.79 | 0.56 | 0.86 | 0.65 | 0.32 |
+| Ear network | 0.88 | 0.72 | 0.47 | 0.83 | 0.51 | 0.22 |
+| Nerve network | 0.90 | 0.72 | 0.45 | 0.83 | 0.58 | 0.23 |
+| *No noise at all* | *0.16* | *0.16* | *0.16* | *0.08* | *0.08* | *0.08* |
+
+*Hard is 4 dB/mm of current spread, clearer is 8 dB/mm.*
+
+- **Both networks help.** Over all noise levels they remove 5 to 8 percentage points of word
+  errors, and the 95% intervals exclude zero. The Wiener filter shows no clear gain.
+- **The nerve target has not improved word recognition over the ear target.** It matches the
+  nerve pattern slightly better (envelope correlation +0.006 hard, +0.003 clearer), but the
+  word error difference is +0.001 [-0.026, +0.030] hard and +0.027 [-0.001, +0.059] clearer.
+- **Most of the loss from noise remains,** especially at 0 dB.
+
+Reproduce with `sh scripts/get_data.sh`, `scripts.train`, `scripts.evaluate` and
+`scripts.compare`. Per-sentence scores are in `results/`.
 
 ## Choosing the current spread
 
