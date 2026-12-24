@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroHear dinleme testi</title>
+<style>
+:root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#191919; --soft:#5c6470;
+  --line:#d5dae1; --main:#1c62b5; --on-main:#fff; --note:#fff3d6; --note-ink:#5a4300; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171b; --card:#1d2127; --ink:#eceef1;
+  --soft:#a4adb9; --line:#39404a; --main:#7db4f5; --on-main:#0b1d33; --note:#3a2f12; --note-ink:#ffe3a1; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.55 system-ui, sans-serif; }
+main { max-width:38rem; margin:0 auto; padding:1.5rem 1rem 4rem; }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.5rem; }
+h1 { font-size:1.5rem; line-height:1.25; margin:0 0 1rem; }
+[hidden] { display:none !important; }
+label.row { display:flex; gap:.75rem; margin:.9rem 0; cursor:pointer; }
+label.row input { width:1.35rem; height:1.35rem; margin-top:.2rem; flex:none; accent-color:var(--main); }
+fieldset { border:0; padding:0; margin:1.2rem 0; } legend { font-weight:600; padding:0; }
+button { font:inherit; font-weight:600; min-height:3rem; padding:.6rem 1.4rem; border-radius:8px;
+  border:2px solid var(--main); background:var(--main); color:var(--on-main); cursor:pointer; }
+button.plain { background:transparent; color:var(--main); }
+button:disabled { opacity:.4; cursor:default; }
+:focus-visible { outline:3px solid var(--main); outline-offset:3px; }
+textarea { width:100%; font:inherit; padding:.7rem; border:1px solid var(--soft); border-radius:8px;
+  background:var(--bg); color:var(--ink); margin:.4rem 0 1rem; }
+.play { width:100%; margin-bottom:1.2rem; }
+.soft { color:var(--soft); font-size:.95rem; }
+.note { background:var(--note); color:var(--note-ink); border-radius:8px; padding:.7rem 1rem; margin:0 0 1rem; }
+progress { width:100%; height:.5rem; accent-color:var(--main); margin-bottom:1rem; }
+.buttons { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1rem; }
+</style>
+</head>
+<body>
+<main>
+<p class="note" id="example" hidden>Bu bir deneme sürümü. Sesler İngilizce örnekler, sonuçlar kullanılmaz.</p>
+
+<section id="consent">
+  <h1>Bu sesleri anlayabilir misin?</h1>
+  <p>Bozulmuş cümleler dinleyip duyduğunu yazacaksın. Sesler, bir koklear implantın ilettiği ses
+  ayrıntısının simülasyonu. Zor gelmesi normal, bu bir zeka ya da işitme testi değil.</p>
+  <ul>
+    <li>Kulaklık ve sessiz bir yer gerekiyor.</li>
+    <li>İsmini sormuyoruz. Sonuçlar rastgele bir kodla kaydedilir.</li>
+    <li>Cevapların internete gönderilmez. Sonunda bir dosya indirir, istersen bize verirsin.</li>
+    <li>İstediğin an sayfayı kapatıp bırakabilirsin.</li>
+  </ul>
+  <form id="consent-form">
+    <fieldset><legend>Yaşın</legend>
+      <label class="row"><input type="radio" name="age" value="under18" required> 18 yaşından küçüğüm</label>
+      <label class="row"><input type="radio" name="age" value="adult"> 18 yaşında ya da daha büyüğüm</label>
+    </fieldset>
+    <label class="row" id="parent-row" hidden><input type="checkbox" id="parent"> Velim bu teste katılmama izin verdi.</label>
+    <label class="row"><input type="checkbox" required> Bilinen bir işitme sorunum yok.</label>
+    <label class="row"><input type="checkbox" required> Yukarıdakileri okudum, gönüllü olarak katılıyorum.</label>
+    <button>Kabul ediyorum</button>
+  </form>
+</section>
+
+<section id="volume" hidden>
+  <h1>Kulaklığını tak, sesi ayarla</h1>
+  <p>Bu ses bozulmamış. Rahat duyacağın bir seviyeye getir ve test bitene kadar değiştirme.</p>
+  <button class="play plain" id="volume-play">Örnek sesi çal</button>
+  <button id="volume-next" disabled>Ses iyi, devam et</button>
+</section>
+
+<section id="trial" hidden>
+  <progress id="progress" value="0" max="1" aria-label="İlerleme"></progress>
+  <p class="soft" id="count"></p>
+  <h1 id="trial-title" tabindex="-1">Dinle ve duyduğunu yaz</h1>
+  <p id="nonsense-tip">Her cümleyi <strong>bir kez</strong> dinleyebilirsin. Bazı cümleler anlamsız, şaşırma.
+  Emin olmasan da tahmin et.</p>
+  <button class="play" id="play">Cümleyi çal</button>
+  <form id="answer-form">
+    <label for="answer">Duydukların</label>
+    <textarea id="answer" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" disabled></textarea>
+    <button id="send" disabled>Gönder</button>
+  </form>
+  <div id="feedback" hidden>
+    <p>Doğrusu: <strong id="truth"></strong></p>
+    <div class="buttons"><button class="plain" id="replay">Tekrar dinle</button><button id="next">Devam et</button></div>
+  </div>
+</section>
+
+<section id="ready" hidden>
+  <h1>Alıştırma bitti</h1>
+  <p>Şimdi asıl test başlıyor. Artık doğru cevabı göstermeyeceğiz.</p>
+  <button id="ready-next">Teste başla</button>
+</section>
+
+<section id="done" hidden>
+  <h1>Bitti, teşekkürler!</h1>
+  <p>Kodun: <strong id="code"></strong></p>
+  <p>Son adım: sonuç dosyasını indir ve sana bu bağlantıyı gönderen kişiye ilet. Dosyada ismin yok.</p>
+  <div class="buttons"><button id="download">Sonucu indir</button><button class="plain" id="share" hidden>Paylaş</button></div>
+  <p class="soft">Bazı cümlelerin gürültüsünü bir yapay zeka modeli temizledi, bazılarını olduğu gibi bıraktık.
+  İkisinde kaç kelime anladığını karşılaştıracağız. Cümleleri henüz katılmamış kişilere anlatma.</p>
+</section>
+</main>
+<script src="stimuli.js"></script>
+<script src="test.js"></script>
+</body>
+</html>

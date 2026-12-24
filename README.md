@@ -140,6 +140,26 @@ These two networks were trained on the first two of the four training files now 
 Reproduce with `sh scripts/get_data.sh`, `scripts.train`, `scripts.evaluate` and
 `scripts.compare`. Per-sentence scores are in `results/`.
 
+## Listening test
+
+`docs/listen/` is a web page where volunteers type what they hear in 20 Turkish sentences, 10
+meaningful and 10 nonsense. **No results yet: the page currently holds English placeholders.**
+
+- Each sentence is heard once, either noisy or cleaned by the blur-cancelling network. Two
+  groups (`?g=A` and `?g=B`) hear opposite versions, so no sentence favours a condition.
+- Every block of four holds one sentence of each kind and condition, so learning during the
+  test does not get mistaken for a benefit of the AI.
+- Participants give consent, under-18s also confirm a parent's permission, and no names are
+  collected. Answers stay on the participant's device until they share the result file.
+- Analysis plan, set before collecting data: the main result is the change in words understood
+  between noisy and cleaned speech within each person. Meaningful vs nonsense and first vs
+  last block are secondary.
+
+```bash
+python -m scripts.make_listening_test                         # after filling recordings/
+python -m scripts.analyze_listening listening_results/*.csv
+```
+
 ## Choosing the current spread
 
 We ran 24 training-set sentences through the 16-channel simulation and measured the word error

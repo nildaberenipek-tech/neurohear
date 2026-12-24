@@ -6,3 +6,6 @@ __pycache__/
 outputs/
 data/
 models/*.tmp
+listening_results/
+recordings/*
+!recordings/sentences.example.csv
