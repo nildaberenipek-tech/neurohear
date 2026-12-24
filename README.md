@@ -74,7 +74,7 @@ little.
 ## Main result: cancelling the blur in advance
 
 If the network knows how current will spread, it can turn down electrodes that would mostly
-carry their neighbours' signal. We trained two identical networks on 78 speakers with heavy
+carry their neighbours' signal. We trained two identical networks on 68 speakers with heavy
 noise. **Ear** aims for the clean sound spectrum. **Blur-cancelling** aims for the clean nerve
 pattern as it was *before* current spread, using a spread of 4 dB/mm.
 
@@ -109,7 +109,7 @@ Average change in word error rate, paired by sentence, with 95% intervals:
 
 ## AI noise removal: first round
 
-We first trained a smaller network twice, on 38 speakers. Only the target differs:
+We first trained a smaller network twice, on 33 speakers. Only the target differs:
 **ear** matches the clean sound spectrum, **nerve** matches the clean pattern after the
 implant's bands and current spread. The classical baseline is a Wiener filter.
 
