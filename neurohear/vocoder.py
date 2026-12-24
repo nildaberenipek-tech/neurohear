@@ -37,13 +37,13 @@ class CIVocoder:
     n_channels       number of electrodes, each with one analysis band
     spread_db_per_mm how fast the current fades along the cochlea.
                      Lower is blurrier. None means no spread.
-                     The default, 2 dB/mm, is about 8.5 dB/octave here, inside the
-                     6-12 dB/octave range reported as equivalent to implant users
-                     (Oxenham & Kreft, 2014).
+                     The default, 4 dB/mm, was chosen with
+                     scripts/calibrate_spread.py: speech stays mostly recognisable
+                     in quiet and collapses in noise. It is not a measured value.
     carrier          "noise" or "tone"
     """
 
-    def __init__(self, n_channels=8, spread_db_per_mm=2.0, carrier="noise",
+    def __init__(self, n_channels=8, spread_db_per_mm=4.0, carrier="noise",
                  f_low=200.0, f_high=7000.0, env_cutoff=160.0, fs=16000, seed=0):
         if n_channels < 1:
             raise ValueError("n_channels must be at least 1")

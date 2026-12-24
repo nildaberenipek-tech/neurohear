@@ -39,8 +39,8 @@ The demo saves sounds and a figure in `outputs/`.
    the cochlea, using the Greenwood function.
 2. **Envelopes.** Only the slow loudness changes of each band are kept (below 160 Hz). Fine
    timing is lost, as in most implants.
-3. **Current spread.** Each electrode also reaches its neighbours, fading by 2 dB per mm.
-   The rate is adjustable.
+3. **Current spread.** Each electrode also reaches its neighbours, fading by 4 dB per mm.
+   We chose this value by calibration (below), and it is adjustable.
 4. **Resynthesis.** The envelopes modulate noise bands, so people with typical hearing can
    listen to the result.
 
@@ -54,11 +54,30 @@ One sentence, with speech-shaped noise at 5 dB SNR. STOI estimates intelligibili
 | 4 | no | 0.57 | 0.40 |
 | 8 | no | 0.63 | 0.44 |
 | 16 | no | 0.68 | 0.46 |
-| 4 | yes | 0.55 | 0.40 |
-| 8 | yes | 0.56 | 0.41 |
-| 16 | yes | 0.56 | 0.41 |
+| 4 | yes | 0.57 | 0.40 |
+| 8 | yes | 0.61 | 0.43 |
+| 16 | yes | 0.62 | 0.44 |
 
-Without spread, more electrodes help. With spread, going from 8 to 16 adds almost nothing.
+Without spread, more electrodes help. With spread, going from 8 to 16 adds very
+little.
+
+## Choosing the current spread
+
+We ran 24 training-set sentences through the 16-channel simulation and measured the word error
+rate (WER) of a speech recogniser, Whisper small.en (`python -m scripts.calibrate_spread`).
+
+| Spread (dB/mm) | WER, quiet | WER, noise at 5 dB SNR |
+|---:|---:|---:|
+| none | 0.11 | 0.40 |
+| 8 | 0.12 | 0.42 |
+| 6 | 0.14 | 0.50 |
+| 5 | 0.17 | 0.63 |
+| **4** | **0.25** | **0.74** |
+| 3 | 0.39 | 0.87 |
+| 2 | 0.69 | 0.99 |
+
+At 4 dB/mm speech is mostly recognisable in quiet and collapses in noise, which is the
+problem we want to study. Real users vary widely, and a recogniser is not a human listener.
 
 ## Credits
 
@@ -78,7 +97,14 @@ Without spread, more electrodes help. With spread, going from 8 to 16 adds almos
 **Audio:** `examples/jfk.flac` is from John F. Kennedy's 1961 inaugural address, taken from the
 [openai/whisper](https://github.com/openai/whisper) test files and converted to 16 kHz mono.
 
-**Software:** NumPy, SciPy, Matplotlib, SoundFile, [pystoi](https://github.com/mpariente/pystoi),
+**Speech for training and testing:** LibriSpeech (Panayotov et al., 2015), CC BY 4.0, from
+[openslr/librispeech_asr](https://huggingface.co/datasets/openslr/librispeech_asr).
+
+**Speech recogniser:** Whisper small.en (Radford et al., 2022), run with
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper).
+
+**Software:** NumPy, SciPy, Matplotlib, SoundFile, PyTorch, PyArrow,
+jiwer, [pystoi](https://github.com/mpariente/pystoi),
 pytest.
 
 **AI tools:** Claude Code (Anthropic) was used to help plan the project and to write code and

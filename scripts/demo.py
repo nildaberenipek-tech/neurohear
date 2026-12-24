@@ -58,7 +58,7 @@ def main():
     save_audio(args.out / "noisy.wav", noisy)
 
     print(f"{'channels':>8} {'spread':>7} {'effective':>9} {'STOI clean':>10} {'STOI noisy':>10}")
-    for spread in (None, 2.0):
+    for spread in (None, 4.0):
         for n in (4, 8, 16):
             voc = CIVocoder(n, spread)
             scores = []

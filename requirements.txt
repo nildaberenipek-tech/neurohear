@@ -4,3 +4,7 @@ soundfile
 matplotlib
 pystoi
 pytest
+torch
+pyarrow
+faster-whisper
+jiwer
