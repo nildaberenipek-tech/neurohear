@@ -69,9 +69,9 @@ def main():
         for letter, condition, y in (("a", "noisy", noisy), ("b", "ai", net.enhance(noisy))):
             files[condition] = f"audio/{i:02d}{letter}.wav"
             heard = voc(y)
-            save_audio(OUT / files[condition], heard / rms(heard) * 0.08)
+            save_audio(OUT / files[condition], heard / rms(heard) * 0.05)
         items.append({"id": i, "type": kind, "text": text, "files": files})
-    save_audio(OUT / "audio/volume.wav", sentences[0][0] / rms(sentences[0][0]) * 0.08)
+    save_audio(OUT / "audio/volume.wav", sentences[0][0] / rms(sentences[0][0]) * 0.05)
     info = {"example": args.example, "snr": args.snr, "spread": args.spread, "items": items}
     (OUT / "stimuli.js").write_text(
         "const STIMULI = " + json.dumps(info, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
