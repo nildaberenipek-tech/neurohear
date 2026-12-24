@@ -1,6 +1,8 @@
 # NeuroHear
 
-**Does cleaning speech for the auditory nerve work better than cleaning it for the ear?**
+**We tune speech cleaning for the auditory nerve, not for the ear.**
+In simulation, a network that cancels the implant's blur in advance left fewer word errors than
+the same network trained for normal hearing, at the implant setting it was fitted to.
 
 A cochlear implant replaces thousands of hair cells with 12 to 22 electrodes, and the
 current from each electrode spreads to its neighbours. Many users follow speech well in a
@@ -69,9 +71,45 @@ One sentence, with speech-shaped noise at 5 dB SNR. STOI estimates intelligibili
 Without spread, more electrodes help. With spread, going from 8 to 16 adds very
 little.
 
+## Main result: cancelling the blur in advance
+
+If the network knows how current will spread, it can turn down electrodes that would mostly
+carry their neighbours' signal. We trained two identical networks on 78 speakers with heavy
+noise. **Ear** aims for the clean sound spectrum. **Blur-cancelling** aims for the clean nerve
+pattern as it was *before* current spread, using a spread of 4 dB/mm.
+
+Test: 80 sentences not used in the first round, 16 channels, half in six-voice babble and half
+in speech-shaped noise. We ran this test once. Values are word error rates of Whisper small.en
+after the implant simulation. Lower is better.
+
+| | Hard, 0 dB | Hard, 5 dB | Hard, 10 dB | Clearer, 0 dB | Clearer, 5 dB | Clearer, 10 dB |
+|---|---:|---:|---:|---:|---:|---:|
+| No cleaning | 0.89 | 0.71 | 0.46 | 0.84 | 0.52 | 0.29 |
+| Wiener | 0.91 | 0.75 | 0.50 | 0.80 | 0.60 | 0.29 |
+| Ear network | 0.87 | 0.69 | 0.47 | 0.78 | 0.54 | 0.26 |
+| **Blur-cancelling network** | **0.85** | **0.65** | **0.41** | 0.80 | **0.49** | **0.26** |
+| *No noise at all* | *0.14* | *0.14* | *0.14* | *0.08* | *0.08* | *0.08* |
+
+*Hard is 4 dB/mm of current spread, clearer is 8 dB/mm.*
+
+Average change in word error rate, paired by sentence, with 95% intervals:
+
+| | Hard (fitted) | Clearer (not fitted) |
+|---|---:|---:|
+| Blur-cancelling vs no cleaning | -0.049 [-0.073, -0.024] | -0.033 [-0.056, -0.012] |
+| Blur-cancelling vs ear | -0.038 [-0.063, -0.014] | -0.009 [-0.031, +0.012] |
+| Ear vs no cleaning | -0.010 [-0.033, +0.012] | -0.024 [-0.049, +0.002] |
+
+- At the setting it was fitted to, blur-cancelling beats the ear target. At the clearer setting
+  the two do not differ reliably. This suggests fitting the network to each user's spread, which
+  we have not tested.
+- The gain is modest, about 4 to 5 percentage points. In heavy noise most words are still lost.
+- **Limits:** one training run per network, a speech recogniser in place of human listeners, and
+  a simulated implant.
+
 ## AI noise removal: first round
 
-We trained the same small causal network twice on the same data. Only the target differs:
+We first trained a smaller network twice, on 38 speakers. Only the target differs:
 **ear** matches the clean sound spectrum, **nerve** matches the clean pattern after the
 implant's bands and current spread. The classical baseline is a Wiener filter.
 
